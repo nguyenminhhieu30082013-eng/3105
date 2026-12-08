@@ -977,10 +977,12 @@ struct AddRepositorySourceView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Label("TRUY CẬP KHO TỊNH BẤT LỰC", systemImage: "lock.shield.fill")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(Color(red: 0.76, green: 0.55, blue: 1.0))
+                if isProtectedSource {
+                    Section {
+                        Label("TRUY CẬP KHO TỊNH BẤT LỰC", systemImage: "lock.shield.fill")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(Color(red: 0.76, green: 0.55, blue: 1.0))
+                    }
                 }
                 Section {
                     TextField(
@@ -1016,11 +1018,11 @@ struct AddRepositorySourceView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color(red: 0.025, green: 0.025, blue: 0.055))
             .navigationTitle(language.text("repository.add_source"))
             .navigationBarTitleDisplayMode(.inline)
             .tint(Color(red: 0.68, green: 0.38, blue: 1.0))
-            .scrollContentBackground(.hidden)
-            .background(Color(red: 0.025, green: 0.025, blue: 0.055))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(language.text("common.cancel")) { dismiss() }
