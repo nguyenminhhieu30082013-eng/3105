@@ -966,6 +966,13 @@ struct AddRepositorySourceView: View {
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var store: PackageRepositoryStore
     @State private var sourceURL = ""
+    @State private var key = ""
+    @State private var isVerifying = false
+    @State private var statusMessage = ""
+
+    private var isProtectedSource: Bool {
+        sourceURL.lowercased().contains("nguyenminhhieu30082013-eng/tinh-bat-luc-repo")
+    }
 
     var body: some View {
         NavigationStack {
@@ -986,19 +993,37 @@ struct AddRepositorySourceView: View {
                 } footer: {
                     Text(language.text("repository.source_url_footer"))
                 }
+
+                if isProtectedSource {
+                    Section {
+                        SecureField("Nhập KEY của bạn", text: $key)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !statusMessage.isEmpty {
+                            Text(statusMessage)
+                                .font(.footnote)
+                                .foregroundStyle(statusMessage.contains("thành công") ? .green : .red)
+                        }
+                    } header: {
+                        Text("XÁC THỰC KEY TỊNH BẤT LỰC")
+                    } footer: {
+                        Text("Nhập KEY và nhấn KÍCH HOẠT để mở nguồn ngay trong 3105.")
+                    }
+                }
             }
             .navigationTitle(language.text("repository.add_source"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(language.text("common.cancel")) { dismiss() }
+                        .disabled(isVerifying)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(language.text("repository.add"), action: add)
+                    Button(isProtectedSource ? (isVerifying ? "ĐANG KIỂM TRA..." : "KÍCH HOẠT") : language.text("repository.add"), action: add)
                         .fontWeight(.semibold)
-                        .disabled(sourceURL.trimmingCharacters(
+                        .disabled(isVerifying || sourceURL.trimmingCharacters(
                             in: .whitespacesAndNewlines
-                        ).isEmpty)
+                        ).isEmpty || (isProtectedSource && key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
                 }
             }
         }
@@ -1008,8 +1033,27 @@ struct AddRepositorySourceView: View {
         guard !sourceURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return
         }
-        if store.addSource(rawURL: sourceURL) {
-            dismiss()
+        guard isProtectedSource else {
+            if store.addSource(rawURL: sourceURL) { dismiss() }
+            return
+        }
+        guard !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            statusMessage = "Vui lòng nhập KEY."
+            return
+        }
+        isVerifying = true
+        statusMessage = "Đang kết nối máy chủ KEY..."
+        Task {
+            defer { isVerifying = false }
+            do {
+                let message = try await TBLNativeKeySession.activate(key: key)
+                statusMessage = message
+                if store.addSource(rawURL: TBLNativeKeySession.repositoryURL().absoluteString) {
+                    dismiss()
+                }
+            } catch {
+                statusMessage = error.localizedDescription
+            }
         }
     }
 }
