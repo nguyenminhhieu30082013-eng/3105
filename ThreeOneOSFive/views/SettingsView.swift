@@ -143,7 +143,9 @@ struct SettingsView: View {
                     )
                 }
             }
-            .tint(AppTheme.accent)
+            .scrollContentBackground(.hidden)
+            .background(Color(red: 0.025, green: 0.025, blue: 0.055))
+            .tint(Color(red: 0.68, green: 0.38, blue: 1.0))
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
