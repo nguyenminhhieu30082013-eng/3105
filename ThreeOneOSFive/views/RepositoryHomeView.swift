@@ -5,6 +5,7 @@ struct RepositoryHomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var store: PackageRepositoryStore
     @State private var feed: [RepositoryPackageRecord] = []
+    @State private var heroVisible = false
 
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
@@ -12,7 +13,8 @@ struct RepositoryHomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 28) {
+                LazyVStack(alignment: .leading, spacing: 24) {
+                    gamingHero
                     if feed.isEmpty {
                         emptyContent
                     } else {
@@ -27,7 +29,7 @@ struct RepositoryHomeView: View {
                 .padding(.top, 16)
                 .padding(.bottom, 32)
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(Color(red: 0.025, green: 0.025, blue: 0.055))
             .refreshable {
                 await store.refreshAllAndWait()
                 rebuildFeed()
@@ -45,6 +47,9 @@ struct RepositoryHomeView: View {
                 RepositoryPackageDetailView(record: record)
             }
             .onAppear {
+                withAnimation(.spring(response: 0.65, dampingFraction: 0.82)) {
+                    heroVisible = true
+                }
                 store.refreshAllIfNeeded()
                 if feed.isEmpty {
                     rebuildFeed()
@@ -54,6 +59,72 @@ struct RepositoryHomeView: View {
                 rebuildFeed()
             }
         }
+    }
+
+    private var gamingHero: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("3105 GAMING HUB", systemImage: "gamecontroller.fill")
+                    .font(.caption.weight(.bold))
+                    .tracking(1.2)
+                    .foregroundStyle(Color.white.opacity(0.82))
+                Spacer()
+                Image(systemName: "sparkles")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color(red: 0.82, green: 0.62, blue: 1.0))
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text("YOUR GAME.")
+                    .foregroundStyle(.white.opacity(0.76))
+                Text("YOUR RULES.")
+                    .foregroundStyle(.white)
+            }
+            .font(.system(size: 30, weight: .black, design: .rounded))
+            .minimumScaleFactor(0.75)
+            .lineLimit(1)
+            Text("Quản lý repository, khám phá gói và công cụ trong một nơi.")
+                .font(.subheadline)
+                .foregroundStyle(Color.white.opacity(0.78))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Image(systemName: "bolt.fill")
+                Text("CONTROL CENTER")
+                    .tracking(1.1)
+            }
+            .font(.caption2.weight(.heavy))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.white.opacity(0.13), in: Capsule())
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack(alignment: .topTrailing) {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.24, green: 0.08, blue: 0.42),
+                        Color(red: 0.075, green: 0.055, blue: 0.16),
+                        Color(red: 0.035, green: 0.035, blue: 0.085)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                Circle()
+                    .fill(Color(red: 0.67, green: 0.34, blue: 1.0).opacity(0.28))
+                    .frame(width: 150, height: 150)
+                    .blur(radius: 32)
+                    .offset(x: 28, y: -35)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        }
+        .shadow(color: Color.purple.opacity(0.22), radius: 20, y: 9)
+        .opacity(heroVisible ? 1 : 0)
+        .offset(y: heroVisible ? 0 : 12)
     }
 
     private var emptyContent: some View {
