@@ -12,7 +12,8 @@ struct RepositoryHomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 28) {
+                LazyVStack(alignment: .leading, spacing: 22) {
+                    dashboardHero
                     if feed.isEmpty {
                         emptyContent
                     } else {
@@ -54,6 +55,90 @@ struct RepositoryHomeView: View {
                 rebuildFeed()
             }
         }
+    }
+
+    private var dashboardHero: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("3105 • GAMING")
+                        .font(.caption.weight(.bold))
+                        .tracking(1.8)
+                        .foregroundStyle(AppTheme.accent)
+                    Text("Your repository hub")
+                        .font(.system(size: 27, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text("Discover packages and manage your sources.")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.72))
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "gamecontroller.fill")
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 58, height: 58)
+                    .background(
+                        LinearGradient(
+                            colors: [AppTheme.accent, AppTheme.accent.opacity(0.48)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    )
+            }
+
+            HStack(spacing: 10) {
+                dashboardMetric(
+                    title: "REPOSITORIES",
+                    value: store.sources.count,
+                    symbol: "shippingbox.fill"
+                )
+                dashboardMetric(
+                    title: "PACKAGES",
+                    value: store.packages.count,
+                    symbol: "square.stack.3d.up.fill"
+                )
+            }
+        }
+        .padding(18)
+        .background {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color(red: 0.075, green: 0.055, blue: 0.13))
+                Circle()
+                    .fill(AppTheme.accent.opacity(0.16))
+                    .frame(width: 170, height: 170)
+                    .blur(radius: 12)
+                    .offset(x: 50, y: -85)
+            }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(AppTheme.accent.opacity(0.42), lineWidth: 1)
+        }
+    }
+
+    private func dashboardMetric(title: String, value: Int, symbol: String) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(AppTheme.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(value)")
+                    .font(.title3.weight(.bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                Text(title)
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(.white.opacity(0.62))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 13))
     }
 
     private var emptyContent: some View {
