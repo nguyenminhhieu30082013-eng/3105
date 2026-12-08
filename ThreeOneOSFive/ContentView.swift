@@ -49,7 +49,8 @@ struct ContentView: View {
                 compactLayout
             }
         }
-        .tint(AppTheme.accent)
+        .tint(Color(red: 0.68, green: 0.38, blue: 1.0))
+        .preferredColorScheme(.dark)
         .imageScale(.small)
         .onChange(of: patchDraftCoordinator.request?.id) { requestID in
             if requestID != nil { tabNavigation.select(AppSection.installed.rawValue) }
