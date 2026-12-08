@@ -1,5 +1,105 @@
 import Combine
 import Foundation
+import Security
+
+
+enum TBLNativeKeySession {
+    static let workerURL = URL(string: "https://tinhbatluc-key.hk5ypn8wvy-437.workers.dev")!
+    private static let service = "com.tinhbatluc.3105.native-session"
+    private static let deviceAccount = "device-id"
+    private static let tokenAccount = "session-token"
+
+    static var token: String? { read(tokenAccount) }
+
+    static func activate(key: String) async throws -> String {
+        let deviceID = try stableDeviceID()
+        var request = URLRequest(url: workerURL.appendingPathComponent("api/native/verify"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 25
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "key": key.trimmingCharacters(in: .whitespacesAndNewlines),
+            "deviceId": deviceID
+        ])
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw TBLNativeKeyError.server
+        }
+        let payload = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        guard (200..<300).contains(http.statusCode),
+              payload?["ok"] as? Bool == true,
+              let token = payload?["token"] as? String else {
+            throw TBLNativeKeyError.message(payload?["message"] as? String ?? "Không thể xác thực KEY.")
+        }
+        save(token, account: tokenAccount)
+        return payload?["message"] as? String ?? "Kích hoạt KEY thành công."
+    }
+
+    static func repositoryURL() -> URL {
+        workerURL.appendingPathComponent("api/native/repo")
+    }
+
+    static func addAuthorization(to request: inout URLRequest) {
+        guard request.url?.host == workerURL.host, let token else { return }
+        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+    }
+
+    private static func stableDeviceID() throws -> String {
+        if let existing = read(deviceAccount) { return existing }
+        var bytes = [UInt8](repeating: 0, count: 24)
+        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
+            throw TBLNativeKeyError.device
+        }
+        let value = bytes.map { String(format: "%02x", $0) }.joined()
+        save(value, account: deviceAccount)
+        return value
+    }
+
+    private static func read(_ account: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private static func save(_ value: String, account: String) {
+        let data = Data(value.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let attributes: [String: Any] = [kSecValueData as String: data]
+        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            var insert = query
+            insert[kSecValueData as String] = data
+            insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(insert as CFDictionary, nil)
+        }
+    }
+}
+
+enum TBLNativeKeyError: LocalizedError {
+    case server
+    case device
+    case message(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .server: return "Không kết nối được máy chủ KEY."
+        case .device: return "Không tạo được mã nhận diện thiết bị."
+        case .message(let message): return message
+        }
+    }
+}
 
 struct RepositoryStoreAlert: Identifiable {
     let id = UUID()
@@ -614,6 +714,7 @@ enum PackageRepositoryNetworkClient {
 
         var request = URLRequest(url: url)
         request.setValue("3105", forHTTPHeaderField: "User-Agent")
+        TBLNativeKeySession.addAuthorization(to: &request)
         let (temporaryURL, response) = try await session.download(for: request)
         guard let response = response as? HTTPURLResponse,
               (200..<300).contains(response.statusCode),
