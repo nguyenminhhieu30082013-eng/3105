@@ -50,6 +50,8 @@ struct ContentView: View {
             }
         }
         .tint(AppTheme.accent)
+        .preferredColorScheme(.dark)
+        .animation(.spring(response: 0.34, dampingFraction: 0.86), value: tabNavigation.selectedTab)
         .imageScale(.small)
         .onChange(of: patchDraftCoordinator.request?.id) { requestID in
             if requestID != nil { tabNavigation.select(AppSection.installed.rawValue) }
