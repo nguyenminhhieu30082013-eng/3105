@@ -978,6 +978,11 @@ struct AddRepositorySourceView: View {
         NavigationStack {
             Form {
                 Section {
+                    Label("TRUY CẬP KHO TỊNH BẤT LỰC", systemImage: "lock.shield.fill")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(Color(red: 0.76, green: 0.55, blue: 1.0))
+                }
+                Section {
                     TextField(
                         "https://example.com/repo.json",
                         text: $sourceURL
@@ -1013,6 +1018,9 @@ struct AddRepositorySourceView: View {
             }
             .navigationTitle(language.text("repository.add_source"))
             .navigationBarTitleDisplayMode(.inline)
+            .tint(Color(red: 0.68, green: 0.38, blue: 1.0))
+            .scrollContentBackground(.hidden)
+            .background(Color(red: 0.025, green: 0.025, blue: 0.055))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(language.text("common.cancel")) { dismiss() }
